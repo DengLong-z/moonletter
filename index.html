@@ -15,6 +15,25 @@
 dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:27px;color:var(--ink);background:#142330;border:1px solid #ecd2a863;border-radius:6px;box-shadow:0 18px 75px #0009}dialog::backdrop{background:#060b14bc}dialog h2{font:32px var(--serif);margin:9px 0 8px}dialog p{margin:0 0 18px;color:#c4cbd0}dialog label{display:block;margin-top:14px;color:var(--gold)}dialog input,dialog textarea{width:100%;margin-top:5px;border:1px solid #ecd2a847;border-radius:3px;background:#0b1521;color:var(--ink);padding:9px 10px}dialog textarea{resize:vertical;min-height:78px}.close{position:absolute;right:14px;top:11px;background:none;border:0;color:var(--ink);font-size:25px;padding:0 9px}.submit{margin-top:16px}.link-row{display:flex;align-items:end;gap:7px}.link-row input{min-width:0}.link-row .ghost{min-height:0;padding:8px 10px}.status{display:block;margin-top:7px;color:#d1c4ae;font-size:12px}
 @media(max-width:730px){header{height:69px}.scene{min-height:690px;height:calc(100svh - 125px);max-height:900px;grid-template-rows:1fr auto}.veil{background:linear-gradient(0deg,#09131ff5 1%,#09131fe8 23%,#09131f32 62%,transparent 78%)}.hero{align-self:end;width:auto;margin:0 29px 20px}.eyebrow{font-size:9px}h1{font-size:clamp(46px,12vw,70px);margin:9px 0 6px}.subtitle{font-size:17px;margin-bottom:12px}.letter{margin-bottom:13px}.note{font-size:14px}.recipient{font-size:13px;margin-bottom:2px}.controls{margin:0 23px 22px;align-items:flex-start;flex-direction:column;gap:10px}.hint{font-size:11px}.primary,.ghost{padding:8px 10px;min-height:39px}.ghost{font-size:12px}.actions{gap:5px}.scene::after{inset:9px}footer{min-height:58px;font-size:11px}.issue{font-size:9px}}
 @media(max-width:355px){.shell{padding-inline:12px}.hero{margin-inline:23px}.controls{margin-inline:18px}dialog{padding:22px}}
+[hidden]{display:none!important}
+#open-letter{margin-top:5px}
+#note{max-height:24svh;overflow:auto;pointer-events:auto;scrollbar-width:thin}
+#note:focus{outline:1px solid var(--gold)}
+#note.revealed{animation:unfold .8s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){#note.revealed{animation:none}}
+@media(min-width:731px) and (max-width:1000px){h1{font-size:5.9vw}.hero{width:46%}}
+@media(max-width:730px){
+  .shell{padding-inline:12px}header{height:60px}.scene{min-height:490px;height:calc(100svh - 108px)}footer{min-height:48px}
+  .hero{margin:0 24px 13px}.controls{margin:0 22px 19px;gap:7px}.letter{margin-bottom:10px}
+  #note{max-height:12svh}.recipient{letter-spacing:.04em}.veil{background:linear-gradient(0deg,#09131ffa 0%,#09131feb 27%,#09131f75 47%,transparent 67%)}
+}
+@media(max-width:730px) and (max-height:740px){
+  header{height:53px}.scene{height:calc(100svh - 62px);min-height:490px}
+  .hero .eyebrow,.subtitle{display:none}h1{font-size:39px;margin:0 0 7px}.hero{margin-bottom:10px}
+  .controls{margin-bottom:15px;gap:5px}.letter{margin-bottom:8px}#note{max-height:48px}
+}
+@media(max-width:380px){.actions .ghost{gap:5px;padding-inline:7px}}
 </style>
 </head>
 <body>
@@ -34,6 +53,7 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
   'use strict';
   const $ = s => document.querySelector(s), canvas = $('#river'), ctx = canvas.getContext('2d');
   const plate = document.createElement('canvas'), backdrop = plate.getContext('2d');
+  const sky = document.createElement('canvas'), skyCtx = sky.getContext('2d');
   const moon = document.createElement('canvas'), moonCtx = moon.getContext('2d');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const TAU = Math.PI * 2, mix = (a,b,t) => a+(b-a)*t;
@@ -63,12 +83,13 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
     c.lineTo(w,horizon+shadow);c.lineTo(0,horizon+shadow);c.closePath();c.fill();
   }
   function paintPlate(){
-    const c=backdrop, rand=random(1769);
+    let c=skyCtx;
+    const rand=random(1769);
     c.fillStyle=gradient(c,0,0,0,horizon,[[0,'#101b30'],[.57,'#233c4b'],[1,'#526666']]);c.fillRect(0,0,w,horizon+1);
     const aura=c.createRadialGradient(mx,my,r*.35,mx,my,r*3.7);
     aura.addColorStop(0,'#ebbc745e');aura.addColorStop(.38,'#c4a1722e');aura.addColorStop(1,'#c4a17200');c.fillStyle=aura;c.fillRect(0,0,w,horizon);
     for(const {x,y,s,a} of stars){if(Math.hypot(x-mx,y-my)<r*1.07)continue;c.fillStyle=`rgba(248,226,184,${a})`;oval(c,x,y,s,s);if(s>1.05){c.fillRect(x-3,y-.25,6,.5);c.fillRect(x-.25,y-3,.5,6);}}
-    c.drawImage(moon,mx-r,my-r,r*2,r*2);
+    c=backdrop;
     for(let i=0;i<18;i++){
       const y=horizon*(.64+rand()*.31),x=w*rand(),len=w*(.03+rand()*.32);
       c.fillStyle=gradient(c,x-len,y,x+len,y,[[0,'#a9a68d00'],[.5,'#b3b9a224'],[1,'#a9a68d00']]);oval(c,x,y,len,1+rand()*3);
@@ -94,9 +115,9 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
   function layout(){
     const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
     w=b.width;h=b.height;dpr=Math.min(2,window.devicePixelRatio||1);compact=matchMedia('(max-width:730px)').matches;
-    for(const el of [canvas,plate]){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);}
-    for(const c of [ctx,backdrop])c.setTransform(dpr,0,0,dpr,0,0);
-    mx=w*(compact?.67:.73);my=h*(compact?.23:.35);r=Math.min(w*(compact?.222:.103),h*(compact?.126:.178));horizon=h*(compact?.43:.61);
+    for(const el of [canvas,plate,sky]){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);}
+    for(const c of [ctx,backdrop,skyCtx])c.setTransform(dpr,0,0,dpr,0,0);
+    mx=w*(compact?.65:.73);my=h*(compact?.19:.35);r=Math.min(w*(compact?.222:.103),h*(compact?.119:.178));horizon=h*(compact?.365:.61);
     const rand=random(1919);stars=Array.from({length:compact?80:153},()=>({x:rand()*w,y:rand()*horizon*.91,s:.35+rand()**5*.94,a:.18+rand()*.51}));
     ripples=Array.from({length:compact?220:354},(_,i)=>{const p=rand()**1.45;return {y:horizon+10+p*(h-horizon-11),p,x:rand()*w,l:rand()*(10+p*32),phase:rand()*TAU,light:i%3!==0};});
     fleet=Array.from({length:25},(_,i)=>({x:i===0?.69:i===1?.84:i===2?.54:.18+rand()*.74,p:i===0?.43:i===1?.67:i===2?.24:.05+rand()*.82,size:.8+rand()*.45,birth:.56+i*.23,phase:rand()*TAU}));
@@ -112,8 +133,20 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
   }
   function render(time){
     if(!w)return;
+    const intro=1-Math.pow(1-Math.min(time/4.8,1),3);
+    const moonY=mix(horizon+r*.36,my,intro);
+    ctx.drawImage(sky,0,0,w,h);
+    ctx.drawImage(moon,mx-r,moonY-r,r*2,r*2);
     ctx.drawImage(plate,0,0,w,h);
-    const intro=ease(time/2.8);
+    // Thin glints follow the widening path of moonlight toward the viewer.
+    ctx.fillStyle='#ffe0a2';
+    for(let k=0;k<82;k++){
+      const depth=(k/82)**1.55,phase=k*13.71+time*.82;
+      const x=mx+Math.sin(k*41.9)*r*(.28+depth*.73)+Math.sin(phase)*5;
+      ctx.globalAlpha=intro*(1-depth)*(.23+.17*Math.cos(phase));
+      oval(ctx,x,horizon+11+depth*(h-horizon-12),r*(.022+.09*depth)*(1+.55*Math.sin(phase)),.55+depth*.5);
+    }
+    ctx.globalAlpha=1;
     for(const p of ripples){
       const shift=Math.sin(p.phase+time*.77)*(5+12*p.p),x=p.x+shift,y=p.y;
       const spread=r*(.42+p.p*1.5), on=Math.max(0,1-Math.abs(x-mx)/spread);
@@ -124,13 +157,21 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
     const count=extra?fleet.length:9;
     for(let i=0;i<count;i++){
       const f=fleet[i],a=ease((time-f.birth)/1.4);if(!a)continue;
-      const p=f.p,y=horizon+10+p*(h-horizon-13)*(compact?.50:1),x=f.x*w+Math.sin(f.phase+time*.25)*(5+19*p);
+      const p=f.p,y=horizon+10+p*(h-horizon-13)*(compact?.32:1),x=f.x*w+Math.sin(f.phase+time*.25)*(5+19*p);
       lamp(x,y+Math.sin(f.phase+time*1.26)*1.5,(.42+p*1.05)*f.size,a,f.phase+time);
     }
     for(const f of visitors){
       const age=Math.max(0,time-f.birth),d=ease(age/10);
       const x=mix(f.x,.98,d)*w,y=horizon+10+mix(f.p,.04,d)*(h-horizon-13);
       const a=motion.matches?1:ease((age+.10)/.5)*(1-ease((age-6)/4));
+      if(age<1.6&&!motion.matches){
+        ctx.save();ctx.strokeStyle='#f9d79c';
+        for(const delay of [0,.35]){
+          const p=(age-delay)/1.25;if(p<0||p>1)continue;
+          ctx.globalAlpha=.63*(1-p);ctx.beginPath();ctx.ellipse(x,y+3,6+47*p,2+9*p,0,0,TAU);ctx.stroke();
+        }
+        ctx.restore();
+      }
       if(a>0)lamp(x,y,1.35-d*.9,a,time);
     }
     visitors=visitors.filter(f=>motion.matches||time-f.birth<10);
@@ -156,17 +197,33 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
   const fallback={to:'远方的你',note:'别急着赶路。今晚，和我看同一轮月亮。'};
   // Match the form's UTF-16 limits without leaving a dangling surrogate in a shared URL.
   const clean=(text,n)=>String(text||'').trim().slice(0,n).replace(/[\uD800-\uDBFF]$/u,'');
-  const query=new URLSearchParams(location.search);
+  // Fragments stay in the browser. Previously sent query links are still readable.
+  const sealed=location.hash.startsWith('#letter=1');
+  addEventListener('hashchange',()=>location.reload());
+  const query=new URLSearchParams(sealed?location.hash.slice(1):location.search);
   let letter={to:clean(query.get('to'),20),note:clean(query.get('note'),100)};
   const dialog=$('#compose'),result=$('#result'),share=$('#share'),status=$('#copy-status');
   function showLetter(){ $('#recipient').textContent=`致 · ${letter.to||fallback.to}`;$('#note').textContent=letter.note||fallback.note; }
+  const openLetter=document.createElement('button');
+  openLetter.type='button';openLetter.id='open-letter';openLetter.className='primary';
+  openLetter.textContent='点灯读信';openLetter.setAttribute('aria-controls','note');
+  $('#note').after(openLetter);
   showLetter();
+  $('#note').hidden=sealed;openLetter.hidden=!sealed;$('#write').hidden=sealed;
+  openLetter.addEventListener('click',()=>{
+    release(compact?.68:.73,compact?.16:.44);
+    openLetter.hidden=true;$('#write').hidden=false;
+    const note=$('#note');note.hidden=false;note.classList.add('revealed');note.tabIndex=-1;note.focus({preventScroll:true});
+  });
   $('#write').addEventListener('click',()=>{$('#to').value=letter.to;$('#message').value=letter.note;result.hidden=true;status.textContent='';dialog.showModal();$('#to').focus();});
   $('.close').addEventListener('click',()=>dialog.close());
+  $('#letter-form').addEventListener('input',()=>{result.hidden=true;share.value='';});
   $('#letter-form').addEventListener('submit',e=>{
     e.preventDefault();letter={to:clean($('#to').value,20),note:clean($('#message').value,100)};showLetter();
     const url=new URL(location.href);url.search='';url.hash='';
-    for(const [key,value] of Object.entries(letter))if(value)url.searchParams.set(key,value);
+    const params=new URLSearchParams({letter:'1'});
+    for(const [key,value] of Object.entries(letter))if(value)params.set(key,value);
+    url.hash=params.toString();
     share.value=url.href;result.hidden=false;share.focus();share.select();
     status.textContent=url.protocol==='file:'?'这是本机链接。部署到静态网站后，再生成可发给别人的链接。':'链接已生成，可点击复制或手动复制。';
   });
@@ -179,6 +236,8 @@ dialog{width:min(460px,calc(100% - 28px));max-height:calc(100% - 24px);padding:2
   $('#download').addEventListener('click',()=>{
     const root=document.documentElement.cloneNode(true);
     root.querySelector('#recipient').textContent=`致 · ${fallback.to}`;root.querySelector('#note').textContent=fallback.note;
+    root.querySelector('#open-letter').remove();root.querySelector('#write').hidden=false;
+    const note=root.querySelector('#note');note.hidden=false;note.classList.remove('revealed');note.removeAttribute('tabindex');
     root.querySelector('#river').removeAttribute('width');root.querySelector('#river').removeAttribute('height');
     root.querySelector('#more').setAttribute('aria-pressed','false');root.querySelector('#scene-status').textContent='';
     root.querySelector('#compose').removeAttribute('open');root.querySelector('#result').hidden=true;root.querySelector('#copy-status').textContent='';
